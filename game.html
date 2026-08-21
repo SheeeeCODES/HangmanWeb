@@ -1,0 +1,2886 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+<title>Hangman — Word Quest</title>
+
+<style>
+
+/* ============================================================
+   RESET
+============================================================ */
+
+* {
+    box-sizing: border-box;
+}
+
+:root {
+    --bg: #fff7e8;
+    --panel: #ffffff;
+    --panel2: #fff1c7;
+    --text: #25213a;
+    --muted: #716d82;
+
+    --pink: #ff4f91;
+    --purple: #7857ff;
+    --blue: #28b9ff;
+    --yellow: #ffd83d;
+    --green: #36d98b;
+    --red: #ff5b61;
+    --orange: #ff9d3d;
+
+    --shadow: 0 18px 45px rgba(57, 39, 92, 0.14);
+    --radius: 24px;
+}
+
+body {
+    margin: 0;
+    min-height: 100vh;
+
+    font-family:
+        "Trebuchet MS",
+        Arial,
+        sans-serif;
+
+    background:
+        radial-gradient(circle at 10% 15%, #ffd8e8 0 80px, transparent 81px),
+        radial-gradient(circle at 90% 10%, #d8f5ff 0 100px, transparent 101px),
+        radial-gradient(circle at 85% 90%, #fff0a8 0 120px, transparent 121px),
+        var(--bg);
+
+    color: var(--text);
+
+    transition:
+        background 0.35s,
+        color 0.35s;
+}
+
+
+/* ============================================================
+   PLAYFUL BACKGROUND DOODLES
+============================================================ */
+
+body::before,
+body::after {
+    position: fixed;
+    pointer-events: none;
+    z-index: -1;
+}
+
+body::before {
+    content: "✦   ○   ✧   ♡   ✎   ★   ~   +";
+    top: 35px;
+    left: 25px;
+
+    color: rgba(120, 87, 255, 0.22);
+    font-size: 28px;
+    line-height: 2.8;
+    letter-spacing: 18px;
+
+    transform: rotate(-8deg);
+}
+
+body::after {
+    content: "☁   ✦   ◡   ★   ♡   ✧   ☀";
+    right: 20px;
+    bottom: 25px;
+
+    color: rgba(255, 79, 145, 0.20);
+    font-size: 30px;
+    line-height: 2.5;
+    letter-spacing: 14px;
+
+    transform: rotate(7deg);
+}
+
+
+/* ============================================================
+   MAIN PAGE
+============================================================ */
+
+.page {
+    width: min(1400px, 94%);
+    min-height: 94vh;
+
+    margin: 3vh auto;
+    padding: 25px;
+
+    background: rgba(255,255,255,0.82);
+
+    border: 3px solid rgba(255,255,255,0.9);
+    border-radius: 32px;
+
+    box-shadow: var(--shadow);
+
+    backdrop-filter: blur(12px);
+}
+
+
+/* ============================================================
+   HEADER
+============================================================ */
+
+.brand {
+    text-align: center;
+    margin-bottom: 18px;
+}
+
+.brand h1 {
+    margin: 0;
+
+    font-size: clamp(38px, 5vw, 65px);
+    font-weight: 900;
+
+    background:
+        linear-gradient(
+            90deg,
+            var(--pink),
+            var(--purple),
+            var(--blue)
+        );
+
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+
+    letter-spacing: -2px;
+}
+
+.brand-subtitle {
+    margin-top: 5px;
+
+    color: var(--muted);
+    font-size: 16px;
+    font-weight: bold;
+}
+
+
+/* ============================================================
+   CONTROLS
+============================================================ */
+
+.controls {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+
+    gap: 9px;
+    flex-wrap: wrap;
+
+    margin: 12px 0 20px;
+}
+
+.mode-btn,
+.utility-btn {
+    border: 2px solid transparent;
+
+    border-radius: 999px;
+
+    padding: 9px 15px;
+
+    background: var(--panel);
+
+    color: var(--text);
+
+    font-weight: 800;
+    cursor: pointer;
+
+    box-shadow: 0 5px 14px rgba(0,0,0,0.08);
+
+    transition:
+        transform 0.18s,
+        box-shadow 0.18s,
+        background 0.18s,
+        border 0.18s;
+}
+
+.mode-btn:hover,
+.utility-btn:hover {
+    transform: translateY(-3px);
+    box-shadow: 0 9px 20px rgba(0,0,0,0.13);
+}
+
+.mode-btn.active {
+    background: var(--purple);
+    color: white;
+    border-color: var(--purple);
+}
+
+
+/* ============================================================
+   TOP GAME BAR
+============================================================ */
+
+.topbar {
+    display: grid;
+
+    grid-template-columns:
+        1.2fr
+        1fr
+        1fr
+        1fr
+        1.2fr;
+
+    gap: 10px;
+
+    margin-bottom: 18px;
+}
+
+.stat {
+    padding: 13px 10px;
+
+    background: var(--panel);
+
+    border-radius: 18px;
+
+    text-align: center;
+
+    font-weight: 900;
+
+    box-shadow:
+        0 7px 20px rgba(0,0,0,0.07);
+
+    border: 2px solid rgba(120,87,255,0.08);
+}
+
+.stat small {
+    display: block;
+    color: var(--muted);
+    margin-bottom: 3px;
+}
+
+.timer-stat {
+    background: #fff0a8;
+}
+
+#timer {
+    font-size: 20px;
+    color: #b66a00;
+}
+
+
+/* ============================================================
+   PROGRESS
+============================================================ */
+
+.progress-section {
+    margin: 12px 0 22px;
+}
+
+.progress-info {
+    display: flex;
+    justify-content: space-between;
+
+    font-weight: 900;
+    margin-bottom: 7px;
+}
+
+.progress-track {
+    height: 14px;
+
+    border-radius: 999px;
+
+    background: #ece8f3;
+
+    overflow: hidden;
+}
+
+.progress-fill {
+    height: 100%;
+
+    border-radius: inherit;
+
+    background:
+        linear-gradient(
+            90deg,
+            var(--pink),
+            var(--purple),
+            var(--blue)
+        );
+
+    transition: width 0.5s ease;
+}
+
+
+/* ============================================================
+   GAME LAYOUT
+============================================================ */
+
+.game-layout {
+    display: grid;
+
+    grid-template-columns:
+        1.1fr
+        0.9fr;
+
+    gap: 22px;
+}
+
+
+/* ============================================================
+   CARDS
+============================================================ */
+
+.game-card {
+    background: var(--panel);
+
+    border-radius: var(--radius);
+
+    padding: 25px;
+
+    box-shadow:
+        0 10px 30px rgba(0,0,0,0.08);
+
+    border: 3px solid rgba(255,255,255,0.8);
+}
+
+
+/* ============================================================
+   HANGMAN AREA
+============================================================ */
+
+.hangman-card {
+    position: relative;
+
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+
+    overflow: hidden;
+
+    background:
+        radial-gradient(
+            circle at 20% 20%,
+            rgba(255,216,61,0.28),
+            transparent 100px
+        ),
+        var(--panel);
+}
+
+.card-label {
+    display: inline-block;
+
+    padding: 7px 13px;
+
+    border-radius: 999px;
+
+    background: #ece8ff;
+
+    color: var(--purple);
+
+    font-size: 13px;
+    font-weight: 900;
+
+    margin-bottom: 12px;
+}
+
+.hangman {
+    min-height: 300px;
+
+    display: flex;
+    justify-content: center;
+    align-items: center;
+
+    white-space: pre;
+
+    font-family: "Courier New", monospace;
+
+    font-size: clamp(17px, 2.1vw, 27px);
+
+    line-height: 1.15;
+
+    color: var(--text);
+
+    transition:
+        transform 0.25s,
+        filter 0.25s;
+}
+
+.hangman.shake {
+    animation: shake 0.4s;
+}
+
+@keyframes shake {
+
+    0%,100% {
+        transform: translateX(0);
+    }
+
+    25% {
+        transform: translateX(-8px);
+    }
+
+    75% {
+        transform: translateX(8px);
+    }
+
+}
+
+
+/* ============================================================
+   WORD
+============================================================ */
+
+.word {
+    min-height: 72px;
+
+    display: flex;
+    justify-content: center;
+    align-items: center;
+
+    gap: 10px;
+
+    margin-top: 15px;
+
+    font-size: clamp(30px, 4vw, 48px);
+
+    font-weight: 1000;
+
+    letter-spacing: 8px;
+
+    color: var(--purple);
+
+    text-align: center;
+
+    word-break: break-word;
+}
+
+.word span {
+    display: inline-block;
+
+    min-width: 25px;
+
+    animation: letterPop 0.35s ease;
+}
+
+@keyframes letterPop {
+
+    0% {
+        transform: scale(0.5) translateY(10px);
+        opacity: 0;
+    }
+
+    70% {
+        transform: scale(1.15);
+    }
+
+    100% {
+        transform: scale(1);
+        opacity: 1;
+    }
+
+}
+
+
+/* ============================================================
+   RIGHT PANEL
+============================================================ */
+
+.hint {
+    padding: 18px;
+
+    border-radius: 19px;
+
+    background:
+        linear-gradient(
+            135deg,
+            #fff2a9,
+            #ffe0ef
+        );
+
+    border: 3px dashed rgba(120,87,255,0.22);
+
+    line-height: 1.6;
+
+    margin-bottom: 18px;
+}
+
+.hint-title {
+    font-size: 18px;
+    font-weight: 1000;
+}
+
+
+/* ============================================================
+   LIVES
+============================================================ */
+
+.lives-box {
+    padding: 14px;
+
+    border-radius: 18px;
+
+    background: #fff3f5;
+
+    margin-bottom: 15px;
+}
+
+.lives-title {
+    font-weight: 900;
+    margin-bottom: 7px;
+}
+
+.heart {
+    display: inline-block;
+
+    font-size: 25px;
+
+    margin-right: 3px;
+
+    animation: heartbeat 1.4s infinite;
+}
+
+.heart.dead {
+    filter: grayscale(1);
+    opacity: 0.3;
+    animation: none;
+}
+
+@keyframes heartbeat {
+
+    0%,100% {
+        transform: scale(1);
+    }
+
+    50% {
+        transform: scale(1.16);
+    }
+
+}
+
+
+/* ============================================================
+   USED LETTERS
+============================================================ */
+
+.used {
+    margin: 13px 0;
+
+    padding: 13px;
+
+    background: #f5f2ff;
+
+    border-radius: 15px;
+
+    color: var(--muted);
+
+    font-weight: bold;
+}
+
+.used-letter {
+    display: inline-block;
+
+    margin: 3px;
+
+    padding: 4px 8px;
+
+    border-radius: 8px;
+
+    background: var(--purple);
+
+    color: white;
+
+    font-size: 13px;
+}
+
+
+/* ============================================================
+   INPUT
+============================================================ */
+
+.guess-input {
+    width: 100%;
+
+    padding: 17px;
+
+    border-radius: 16px;
+
+    border: 3px solid #ded9eb;
+
+    background: var(--panel);
+
+    color: var(--text);
+
+    font-size: 18px;
+
+    font-weight: bold;
+
+    outline: none;
+
+    transition:
+        border 0.2s,
+        box-shadow 0.2s,
+        transform 0.2s;
+}
+
+.guess-input:focus {
+    border-color: var(--purple);
+
+    box-shadow:
+        0 0 0 5px rgba(120,87,255,0.12);
+
+    transform: translateY(-2px);
+}
+
+
+/* ============================================================
+   BUTTONS
+============================================================ */
+
+button {
+    font-family: inherit;
+}
+
+.primary {
+    width: 100%;
+
+    border: none;
+
+    padding: 16px 20px;
+
+    margin-top: 10px;
+
+    border-radius: 16px;
+
+    background:
+        linear-gradient(
+            135deg,
+            var(--purple),
+            var(--pink)
+        );
+
+    color: white;
+
+    font-size: 17px;
+    font-weight: 1000;
+
+    cursor: pointer;
+
+    box-shadow:
+        0 9px 20px rgba(120,87,255,0.28);
+
+    transition:
+        transform 0.18s,
+        box-shadow 0.18s;
+}
+
+.primary:hover {
+    transform: translateY(-3px);
+
+    box-shadow:
+        0 13px 28px rgba(120,87,255,0.35);
+}
+
+.primary:active {
+    transform: translateY(1px);
+}
+
+.secondary {
+    width: 100%;
+
+    border: none;
+
+    padding: 14px;
+
+    margin-top: 9px;
+
+    border-radius: 15px;
+
+    background: #ebe8f2;
+
+    color: var(--text);
+
+    font-weight: 900;
+
+    cursor: pointer;
+
+    transition: 0.18s;
+}
+
+.secondary:hover {
+    transform: translateY(-2px);
+    background: #ddd8e9;
+}
+
+.quit {
+    margin-top: 15px;
+    color: #a60022;
+}
+
+
+/* ============================================================
+   MESSAGES
+============================================================ */
+
+.message {
+    padding: 14px;
+
+    border-radius: 15px;
+
+    margin: 13px 0;
+
+    font-weight: 900;
+
+    text-align: center;
+}
+
+.error {
+    background: #ffe0e6;
+    color: #a50026;
+
+    animation: messageShake 0.3s;
+}
+
+@keyframes messageShake {
+
+    0%,100% {
+        transform: translateX(0);
+    }
+
+    33% {
+        transform: translateX(-5px);
+    }
+
+    66% {
+        transform: translateX(5px);
+    }
+
+}
+
+
+/* ============================================================
+   WORD CRACKED RIBBON
+============================================================ */
+
+.success-ribbon {
+    position: relative;
+
+    margin: 15px 0;
+
+    padding: 15px 20px;
+
+    border-radius: 17px;
+
+    background:
+        linear-gradient(
+            90deg,
+            var(--green),
+            #70e8b0
+        );
+
+    color: #063d27;
+
+    font-size: 18px;
+
+    font-weight: 1000;
+
+    text-align: center;
+
+    box-shadow:
+        0 10px 25px rgba(54,217,139,0.28);
+
+    animation:
+        ribbonIn 0.45s ease,
+        ribbonGlow 1.4s infinite alternate;
+}
+
+@keyframes ribbonIn {
+
+    0% {
+        transform: scale(0.75) rotate(-2deg);
+        opacity: 0;
+    }
+
+    100% {
+        transform: scale(1) rotate(0);
+        opacity: 1;
+    }
+
+}
+
+@keyframes ribbonGlow {
+
+    from {
+        box-shadow:
+            0 8px 20px rgba(54,217,139,0.20);
+    }
+
+    to {
+        box-shadow:
+            0 12px 35px rgba(54,217,139,0.45);
+    }
+
+}
+
+
+/* ============================================================
+   RESULT / LEVEL SCREENS
+============================================================ */
+
+.result-screen {
+    max-width: 850px;
+
+    margin: 40px auto;
+
+    text-align: center;
+
+    animation: screenIn 0.5s ease;
+}
+
+@keyframes screenIn {
+
+    from {
+        opacity: 0;
+        transform: translateY(20px) scale(0.97);
+    }
+
+    to {
+        opacity: 1;
+        transform: translateY(0) scale(1);
+    }
+
+}
+
+.result-icon {
+    font-size: 80px;
+
+    animation:
+        resultBounce 1.2s infinite;
+}
+
+@keyframes resultBounce {
+
+    0%,100% {
+        transform: translateY(0) rotate(-3deg);
+    }
+
+    50% {
+        transform: translateY(-12px) rotate(3deg);
+    }
+
+}
+
+.result-screen h1 {
+    font-size: clamp(34px, 5vw, 56px);
+
+    margin: 10px 0;
+
+    background:
+        linear-gradient(
+            90deg,
+            var(--pink),
+            var(--purple),
+            var(--blue)
+        );
+
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+}
+
+.result-subtitle {
+    font-size: 20px;
+    color: var(--muted);
+    font-weight: bold;
+}
+
+
+/* ============================================================
+   SCORE BREAKDOWN
+============================================================ */
+
+.score-box {
+    margin: 25px auto;
+
+    padding: 22px;
+
+    max-width: 600px;
+
+    border-radius: 22px;
+
+    background:
+        linear-gradient(
+            135deg,
+            #fff8d2,
+            #f1eaff
+        );
+
+    box-shadow:
+        0 10px 30px rgba(0,0,0,0.08);
+}
+
+.score-line {
+    display: flex;
+
+    justify-content: space-between;
+
+    padding: 8px 0;
+
+    font-weight: bold;
+}
+
+.score-total {
+    margin-top: 12px;
+
+    padding-top: 15px;
+
+    border-top: 2px dashed #c9c2d8;
+
+    font-size: 24px;
+
+    color: var(--purple);
+}
+
+
+/* ============================================================
+   VOCAB REWARD
+============================================================ */
+
+.reward-card {
+    max-width: 650px;
+
+    margin: 25px auto;
+
+    padding: 22px;
+
+    border-radius: 22px;
+
+    background:
+        linear-gradient(
+            135deg,
+            #e5fff3,
+            #e6f4ff
+        );
+
+    border: 3px solid rgba(54,217,139,0.25);
+
+    box-shadow:
+        0 10px 28px rgba(54,217,139,0.13);
+}
+
+.reward-label {
+    font-size: 14px;
+
+    font-weight: 1000;
+
+    color: #15915b;
+
+    letter-spacing: 1px;
+}
+
+.reward-word {
+    font-size: 35px;
+
+    font-weight: 1000;
+
+    color: var(--purple);
+
+    margin: 8px 0;
+}
+
+.reward-definition {
+    color: var(--muted);
+
+    line-height: 1.6;
+}
+
+
+/* ============================================================
+   GAME COMPLETE
+============================================================ */
+
+.complete-stars {
+    font-size: 45px;
+
+    letter-spacing: 12px;
+
+    animation:
+        sparkle 1.5s infinite alternate;
+}
+
+@keyframes sparkle {
+
+    from {
+        transform: scale(0.95);
+        opacity: 0.7;
+    }
+
+    to {
+        transform: scale(1.05);
+        opacity: 1;
+    }
+
+}
+
+
+/* ============================================================
+   LEADERBOARD
+============================================================ */
+
+.leaderboard {
+    max-width: 1050px;
+
+    margin: 35px auto;
+
+    text-align: center;
+}
+
+.leaderboard h1 {
+    font-size: clamp(38px, 5vw, 60px);
+
+    background:
+        linear-gradient(
+            90deg,
+            #ff9d3d,
+            var(--pink),
+            var(--purple)
+        );
+
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+}
+
+.table-wrapper {
+    overflow-x: auto;
+
+    border-radius: 20px;
+
+    box-shadow:
+        0 10px 30px rgba(0,0,0,0.08);
+}
+
+table {
+    width: 100%;
+
+    border-collapse: collapse;
+
+    background: var(--panel);
+
+    overflow: hidden;
+}
+
+th,
+td {
+    padding: 16px 12px;
+
+    border-bottom: 2px solid #eeeaf3;
+
+    text-align: center;
+
+    font-weight: bold;
+}
+
+th {
+    background:
+        linear-gradient(
+            90deg,
+            var(--purple),
+            var(--pink)
+        );
+
+    color: white;
+}
+
+tr {
+    transition: background 0.2s;
+}
+
+tbody tr:hover {
+    background: #f7f3ff;
+}
+
+.medal {
+    font-size: 21px;
+}
+
+.player-name {
+    font-weight: 1000;
+}
+
+.final-score {
+    margin: 20px auto;
+
+    padding: 17px;
+
+    max-width: 400px;
+
+    border-radius: 18px;
+
+    background: #fff0a8;
+
+    font-size: 20px;
+}
+
+
+/* ============================================================
+   START SCREEN
+============================================================ */
+
+.start-box {
+    max-width: 650px;
+
+    margin: 70px auto;
+
+    text-align: center;
+}
+
+.start-logo {
+    font-size: 90px;
+
+    animation:
+        floating 2.5s ease-in-out infinite;
+}
+
+@keyframes floating {
+
+    0%,100% {
+        transform: translateY(0) rotate(-3deg);
+    }
+
+    50% {
+        transform: translateY(-12px) rotate(3deg);
+    }
+
+}
+
+.start-box h1 {
+    font-size: clamp(50px, 8vw, 85px);
+
+    margin: 5px 0;
+
+    background:
+        linear-gradient(
+            90deg,
+            var(--pink),
+            var(--purple),
+            var(--blue)
+        );
+
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+}
+
+.start-tagline {
+    font-size: 20px;
+
+    color: var(--muted);
+
+    line-height: 1.6;
+
+    margin-bottom: 30px;
+}
+
+.name-input {
+    width: 100%;
+
+    padding: 18px;
+
+    border-radius: 18px;
+
+    border: 3px solid #ded9eb;
+
+    background: var(--panel);
+
+    color: var(--text);
+
+    font-size: 19px;
+
+    font-weight: bold;
+
+    outline: none;
+
+    text-align: center;
+
+    margin-bottom: 12px;
+}
+
+.name-input:focus {
+    border-color: var(--purple);
+}
+
+
+/* ============================================================
+   RULES MODAL
+============================================================ */
+
+.rules-panel {
+    display: none;
+
+    position: fixed;
+
+    inset: 0;
+
+    z-index: 1000;
+
+    padding: 30px 15px;
+
+    background:
+        rgba(24,18,43,0.72);
+
+    backdrop-filter: blur(8px);
+
+    overflow-y: auto;
+}
+
+.rules-box {
+    max-width: 750px;
+
+    margin: auto;
+
+    padding: 30px;
+
+    border-radius: 25px;
+
+    background: var(--panel);
+
+    color: var(--text);
+
+    box-shadow:
+        0 25px 70px rgba(0,0,0,0.3);
+
+    animation: screenIn 0.3s ease;
+}
+
+.rules-box h2 {
+    margin-top: 0;
+
+    text-align: center;
+
+    font-size: 32px;
+}
+
+.rules-box h3 {
+    color: var(--purple);
+
+    margin-bottom: 5px;
+}
+
+.rules-box li {
+    margin: 9px 0;
+
+    line-height: 1.5;
+}
+
+
+/* ============================================================
+   CONFETTI
+============================================================ */
+
+.confetti {
+    position: fixed;
+
+    width: 10px;
+    height: 15px;
+
+    top: -20px;
+
+    z-index: 2000;
+
+    pointer-events: none;
+
+    animation:
+        confettiFall linear forwards;
+}
+
+@keyframes confettiFall {
+
+    to {
+        transform:
+            translateY(110vh)
+            rotate(720deg);
+
+        opacity: 0;
+    }
+
+}
+
+
+/* ============================================================
+   DARK MODE
+============================================================ */
+
+body.dark {
+    --bg: #11101b;
+
+    --panel: #201e2d;
+    --panel2: #29263a;
+
+    --text: #f7f4ff;
+    --muted: #aaa5bd;
+
+    background:
+        radial-gradient(
+            circle at 10% 15%,
+            rgba(255,79,145,0.16) 0 90px,
+            transparent 91px
+        ),
+        radial-gradient(
+            circle at 90% 10%,
+            rgba(40,185,255,0.14) 0 100px,
+            transparent 101px
+        ),
+        var(--bg);
+}
+
+body.dark .page {
+    background: rgba(30,28,43,0.92);
+
+    border-color: rgba(255,255,255,0.04);
+}
+
+body.dark .stat,
+body.dark .game-card,
+body.dark .mode-btn,
+body.dark .utility-btn,
+body.dark table {
+    background: var(--panel);
+
+    color: var(--text);
+}
+
+body.dark .hint {
+    background:
+        linear-gradient(
+            135deg,
+            #4c4020,
+            #43263b
+        );
+
+    color: #fff7df;
+}
+
+body.dark .lives-box {
+    background: #35212b;
+}
+
+body.dark .used {
+    background: #29243d;
+}
+
+body.dark .timer-stat {
+    background: #3c3217;
+}
+
+body.dark #timer {
+    color: #ffd83d;
+}
+
+body.dark .score-box {
+    background:
+        linear-gradient(
+            135deg,
+            #3b331c,
+            #302845
+        );
+}
+
+body.dark .reward-card {
+    background:
+        linear-gradient(
+            135deg,
+            #19372c,
+            #1d3040
+        );
+}
+
+body.dark .secondary {
+    background: #363243;
+    color: white;
+}
+
+body.dark .secondary:hover {
+    background: #474154;
+}
+
+body.dark tbody tr:hover {
+    background: #2c293b;
+}
+
+body.dark th,
+body.dark td {
+    border-color: #393547;
+}
+
+
+/* ============================================================
+   MOBILE
+============================================================ */
+
+@media (max-width: 900px) {
+
+    .topbar {
+        grid-template-columns: 1fr 1fr;
+    }
+
+    .game-layout {
+        grid-template-columns: 1fr;
+    }
+
+}
+
+@media (max-width: 600px) {
+
+    .page {
+        width: 96%;
+        padding: 14px;
+
+        border-radius: 22px;
+    }
+
+    .topbar {
+        grid-template-columns: 1fr 1fr;
+    }
+
+    .game-card {
+        padding: 17px;
+    }
+
+    .hangman {
+        min-height: 240px;
+    }
+
+    .word {
+        letter-spacing: 5px;
+        gap: 4px;
+    }
+
+    th,
+    td {
+        padding: 11px 7px;
+        font-size: 13px;
+    }
+
+}
+
+
+/* ============================================================
+   ACCESSIBILITY
+============================================================ */
+
+button:focus-visible,
+input:focus-visible {
+    outline: 4px solid rgba(40,185,255,0.35);
+    outline-offset: 2px;
+}
+
+</style>
+
+</head>
+
+
+<body>
+
+<div class="page">
+
+
+<!-- ============================================================
+     START SCREEN
+============================================================ -->
+
+{% if start %}
+
+<div class="start-box">
+
+    <div class="start-logo">
+        🎯
+    </div>
+
+    <h1>HANGMAN</h1>
+
+    <div class="start-tagline">
+        <strong>WORD QUEST</strong><br>
+        Crack words. Beat the clock. Unlock vocabulary.
+    </div>
+
+    <form method="POST">
+
+        <input
+            class="name-input"
+            type="text"
+            name="name"
+            placeholder="✨ Enter your name"
+            autocomplete="off"
+            maxlength="30"
+            required
+        >
+
+        <input
+            type="hidden"
+            name="action"
+            value="start"
+        >
+
+        <button
+            class="primary"
+            type="submit"
+        >
+            🚀 START MY QUEST
+        </button>
+
+    </form>
+
+    <button
+        class="secondary"
+        type="button"
+        onclick="showRules()"
+    >
+        📜 HOW TO PLAY
+    </button>
+
+</div>
+
+
+<!-- ============================================================
+     LEADERBOARD
+============================================================ -->
+
+{% elif leaderboard %}
+
+<div class="leaderboard">
+
+    <div class="result-icon">
+        🏆
+    </div>
+
+    <h1>SCOREBOARD</h1>
+
+    <div class="final-score">
+
+        Your Final Score:
+        <strong>{{ final_score }}</strong>
+
+    </div>
+
+
+    {% if scores %}
+
+    <div class="table-wrapper">
+
+        <table>
+
+            <thead>
+
+                <tr>
+                    <th>Rank</th>
+                    <th>Medal</th>
+                    <th>Player</th>
+                    <th>Score</th>
+                    <th>Levels Won</th>
+                    <th>Date</th>
+                    <th>Time</th>
+                </tr>
+
+            </thead>
+
+            <tbody>
+
+            {% for player in scores %}
+
+                <tr>
+
+                    <td>
+                        <strong>{{ loop.index }}</strong>
+                    </td>
+
+                    <td class="medal">
+                        {{ player.medal }}
+                    </td>
+
+                    <td class="player-name">
+                        {{ player.name }}
+                    </td>
+
+                    <td>
+                        <strong>{{ player.score }}</strong>
+                    </td>
+
+                    <td>
+                        {{ player.levels_won }}
+                    </td>
+
+                    <td>
+                        {{ player.date }}
+                    </td>
+
+                    <td>
+                        {{ player.time }}
+                    </td>
+
+                </tr>
+
+            {% endfor %}
+
+            </tbody>
+
+        </table>
+
+    </div>
+
+    {% else %}
+
+        <p>
+            No completed games yet.
+            Be the first name on the board! 👀
+        </p>
+
+    {% endif %}
+
+
+    <br>
+
+    <a href="/" style="text-decoration:none;">
+
+        <button class="primary">
+            🎮 PLAY AGAIN
+        </button>
+
+    </a>
+
+</div>
+
+
+<!-- ============================================================
+     LEVEL COMPLETE
+============================================================ -->
+
+{% elif result == "level_complete" %}
+
+<div class="result-screen">
+
+    <div class="complete-stars">
+        ✨ ⭐ ✨
+    </div>
+
+    <div class="result-icon">
+        🏆
+    </div>
+
+    <h1>
+        {{ level_emoji }} {{ level_name }} LEVEL COMPLETE!
+    </h1>
+
+    <div class="result-subtitle">
+
+        {{ questions_per_level }}/{{ questions_per_level }}
+        words cracked
+
+    </div>
+
+
+    <div class="score-box">
+
+        <div class="score-line">
+            <span>Round Score</span>
+            <strong>+{{ round_score }}</strong>
+        </div>
+
+        <div class="score-line">
+            <span>Base Score</span>
+            <strong>{{ base_score }}</strong>
+        </div>
+
+        <div class="score-line">
+            <span>⏱️ Time Bonus</span>
+            <strong>+{{ time_bonus }}</strong>
+        </div>
+
+        <div class="score-line">
+            <span>❤️ Lives Bonus</span>
+            <strong>+{{ lives_bonus }}</strong>
+        </div>
+
+        <div class="score-total">
+            🏆 Total Score:
+            {{ score }}
+        </div>
+
+    </div>
+
+
+    <div class="reward-card">
+
+        <div class="reward-label">
+            ✨ NEW WORD UNLOCKED
+        </div>
+
+        <div class="reward-word">
+            {{ reward_word }}
+        </div>
+
+        <div class="reward-definition">
+            {{ reward_definition }}
+        </div>
+
+    </div>
+
+
+    <form method="POST">
+
+        <input
+            type="hidden"
+            name="action"
+            value="next_level"
+        >
+
+        <button
+            class="primary"
+            type="submit"
+            onclick="playSuccess();"
+        >
+
+            {% if level == 1 %}
+                ⚡ CONTINUE TO MEDIUM →
+            {% elif level == 2 %}
+                🔥 CONTINUE TO HARD →
+            {% endif %}
+
+        </button>
+
+    </form>
+
+</div>
+
+
+<!-- ============================================================
+     COMPLETE GAME
+============================================================ -->
+
+{% elif result == "game_complete" %}
+
+<div class="result-screen">
+
+    <div class="complete-stars">
+        ⭐ ✨ 🏆 ✨ ⭐
+    </div>
+
+    <div class="result-icon">
+        👑
+    </div>
+
+    <h1>
+        QUEST COMPLETE!
+    </h1>
+
+    <div class="result-subtitle">
+
+        You conquered all 3 levels.
+
+    </div>
+
+
+    <div class="score-box">
+
+        <div class="score-line">
+            <span>Words Cracked</span>
+            <strong>{{ questions_won }}/9</strong>
+        </div>
+
+        <div class="score-line">
+            <span>Levels Won</span>
+            <strong>{{ levels_won }}/3</strong>
+        </div>
+
+        <div class="score-line">
+            <span>This Word</span>
+            <strong>+{{ round_score }}</strong>
+        </div>
+
+        <div class="score-total">
+            🏆 FINAL SCORE:
+            {{ score }}
+        </div>
+
+    </div>
+
+
+    <div class="reward-card">
+
+        <div class="reward-label">
+            ✨ FINAL VOCABULARY UNLOCK
+        </div>
+
+        <div class="reward-word">
+            {{ reward_word }}
+        </div>
+
+        <div class="reward-definition">
+            {{ reward_definition }}
+        </div>
+
+    </div>
+
+
+    <form action="/leaderboard" method="GET">
+
+        <button
+            class="primary"
+            type="submit"
+        >
+            🏆 SEE MY RANK
+        </button>
+
+    </form>
+
+</div>
+
+
+<!-- ============================================================
+     WORD WIN
+============================================================ -->
+
+{% elif result == "word_win" %}
+
+<div class="brand">
+
+    <h1>🎯 HANGMAN</h1>
+
+    <div class="brand-subtitle">
+        {{ level_emoji }} {{ level_name }} LEVEL
+    </div>
+
+</div>
+
+
+<div class="success-ribbon">
+
+    🎉 WORD CRACKED!
+    <span style="margin-left:8px;">
+        → NEXT
+    </span>
+
+</div>
+
+
+<div class="result-screen">
+
+    <div class="result-icon">
+        🎉
+    </div>
+
+    <h1>
+        {{ word | upper }}
+    </h1>
+
+    <div class="result-subtitle">
+        Excellent! You cracked it.
+    </div>
+
+
+    <div class="score-box">
+
+        <div class="score-line">
+            <span>Base Score</span>
+            <strong>{{ base_score }}</strong>
+        </div>
+
+        <div class="score-line">
+            <span>❤️ Lives Bonus</span>
+            <strong>+{{ lives_bonus }}</strong>
+        </div>
+
+        <div class="score-line">
+            <span>⏱️ Time Bonus</span>
+            <strong>+{{ time_bonus }}</strong>
+        </div>
+
+        <div class="score-total">
+            +{{ round_score }}
+        </div>
+
+    </div>
+
+
+    <form method="POST">
+
+        <input
+            type="hidden"
+            name="action"
+            value="next_question"
+        >
+
+        <button
+            class="primary"
+            type="submit"
+            onclick="playSuccess();"
+        >
+
+            {% if question_no < questions_per_level %}
+                🎯 NEXT WORD →
+            {% else %}
+                🏆 COMPLETE LEVEL →
+            {% endif %}
+
+        </button>
+
+    </form>
+
+</div>
+
+
+<!-- ============================================================
+     LOSE
+============================================================ -->
+
+{% elif result == "lose" %}
+
+<div class="result-screen">
+
+    <div class="result-icon">
+        💀
+    </div>
+
+    <h1>
+        GAME OVER
+    </h1>
+
+    <div class="result-subtitle">
+
+        {{ loss_message }}
+
+    </div>
+
+
+    <div class="hangman">
+        {{ hangman }}
+    </div>
+
+
+    <div class="score-box">
+
+        <div class="score-line">
+            <span>Correct Word</span>
+            <strong>{{ word }}</strong>
+        </div>
+
+        <div class="score-total">
+            Final Score:
+            {{ score }}
+        </div>
+
+    </div>
+
+
+    <form action="/" method="GET">
+
+        <button class="primary">
+            🔄 TRY AGAIN
+        </button>
+
+    </form>
+
+
+    <form action="/leaderboard" method="GET">
+
+        <button class="secondary">
+            🏆 VIEW SCOREBOARD
+        </button>
+
+    </form>
+
+</div>
+
+
+<!-- ============================================================
+     ACTIVE GAME
+============================================================ -->
+
+{% else %}
+
+<div class="brand">
+
+    <h1>🎯 HANGMAN</h1>
+
+    <div class="brand-subtitle">
+        {{ level_emoji }}
+        {{ level_name }}
+        — {{ level_description }}
+    </div>
+
+</div>
+
+
+<!-- CONTROLS -->
+
+<div class="controls">
+
+    <button
+        class="mode-btn"
+        id="lightMode"
+        onclick="setMode('light')"
+    >
+        ☀️ LIGHT
+    </button>
+
+    <button
+        class="mode-btn"
+        id="darkMode"
+        onclick="setMode('dark')"
+    >
+        🌙 DARK
+    </button>
+
+    <button
+        class="utility-btn"
+        onclick="showRules()"
+    >
+        📜 RULES
+    </button>
+
+</div>
+
+
+<!-- TOP BAR -->
+
+<div class="topbar">
+
+    <div class="stat">
+
+        <small>PLAYER</small>
+
+        👤 {{ name }}
+
+    </div>
+
+    <div class="stat">
+
+        <small>LEVEL</small>
+
+        {{ level_emoji }}
+        {{ level_name }}
+
+    </div>
+
+    <div class="stat">
+
+        <small>QUESTION</small>
+
+        🎯 {{ question_no }} / {{ questions_per_level }}
+
+    </div>
+
+    <div class="stat">
+
+        <small>SCORE</small>
+
+        🏆 {{ score }}
+
+    </div>
+
+    <div class="stat timer-stat">
+
+        <small>TIME LEFT</small>
+
+        ⏱️
+        <span id="timer">
+            {{ remaining_time }}
+        </span>s
+
+    </div>
+
+</div>
+
+
+<!-- PROGRESS -->
+
+<div class="progress-section">
+
+    <div class="progress-info">
+
+        <span>
+            LEVEL {{ level }} / {{ total_levels }}
+        </span>
+
+        <span>
+            QUESTION {{ question_no }} / {{ questions_per_level }}
+        </span>
+
+    </div>
+
+    <div class="progress-track">
+
+        <div
+            class="progress-fill"
+            style="
+                width:
+                {{
+                    (
+                        (
+                            (level - 1) * questions_per_level
+                            + question_no
+                        )
+                        /
+                        (total_levels * questions_per_level)
+                        * 100
+                    )
+                }}%;
+            "
+        ></div>
+
+    </div>
+
+</div>
+
+
+<!-- GAME -->
+
+<div class="game-layout">
+
+
+    <!-- ========================================================
+         HANGMAN
+    ======================================================== -->
+
+    <div class="game-card hangman-card">
+
+        <div>
+
+            <span class="card-label">
+                🧠 CRACK THE WORD
+            </span>
+
+            <div
+                class="hangman"
+                id="hangmanDrawing"
+            >
+                {{ hangman }}
+            </div>
+
+        </div>
+
+
+        <div class="word">
+
+            {% for letter in current %}
+
+                <span>
+                    {{ letter }}
+                </span>
+
+            {% endfor %}
+
+        </div>
+
+    </div>
+
+
+    <!-- ========================================================
+         CONTROLS / GUESS
+    ======================================================== -->
+
+    <div class="game-card">
+
+        <div class="hint">
+
+            <div class="hint-title">
+                💡 HINT
+            </div>
+
+            <div style="margin-top:7px;">
+                {{ hint }}
+            </div>
+
+        </div>
+
+
+        <!-- LIVES -->
+
+        <div class="lives-box">
+
+            <div class="lives-title">
+                ❤️ LIVES
+            </div>
+
+            <div>
+
+                {% for i in range(lives) %}
+
+                    <span class="heart">
+                        ❤️
+                    </span>
+
+                {% endfor %}
+
+                {% for i in range(6 - lives) %}
+
+                    <span class="heart dead">
+                        🖤
+                    </span>
+
+                {% endfor %}
+
+            </div>
+
+        </div>
+
+
+        <!-- USED LETTERS -->
+
+        <div class="used">
+
+            🔤
+            <strong>USED LETTERS</strong>
+
+            <div style="margin-top:7px;">
+
+                {% if used %}
+
+                    {% for letter in used %}
+
+                        <span class="used-letter">
+                            {{ letter | upper }}
+                        </span>
+
+                    {% endfor %}
+
+                {% else %}
+
+                    <span>
+                        None yet — make your first move!
+                    </span>
+
+                {% endif %}
+
+            </div>
+
+        </div>
+
+
+        {% if error %}
+
+        <div class="message error">
+
+            {{ error }}
+
+        </div>
+
+        {% endif %}
+
+
+        <!-- GUESS FORM -->
+
+        <form
+            method="POST"
+            id="guessForm"
+        >
+
+            <input
+                class="guess-input"
+                type="text"
+                name="guess"
+                id="guessInput"
+                placeholder="Type a letter OR the whole word..."
+                autocomplete="off"
+                maxlength="30"
+                autofocus
+                required
+            >
+
+            <input
+                type="hidden"
+                name="action"
+                value="guess"
+            >
+
+            <button
+                class="primary"
+                type="submit"
+            >
+                🎯 GUESS
+            </button>
+
+        </form>
+
+
+        <!-- QUIT -->
+
+        <form method="POST">
+
+            <input
+                type="hidden"
+                name="action"
+                value="quit"
+            >
+
+            <button
+                class="secondary quit"
+                type="submit"
+                onclick="
+                    return confirm(
+                        'Quit this game and save your current score?'
+                    );
+                "
+            >
+                🚪 QUIT GAME
+            </button>
+
+        </form>
+
+    </div>
+
+</div>
+
+{% endif %}
+
+
+<!-- ============================================================
+     RULES MODAL
+============================================================ -->
+
+<div
+    class="rules-panel"
+    id="rulesPanel"
+>
+
+    <div class="rules-box">
+
+        <h2>📜 HOW TO PLAY</h2>
+
+
+        <h3>🎯 Your Mission</h3>
+
+        <p>
+            Crack every hidden word before your six lives disappear.
+            The game has <strong>3 levels</strong>, with
+            <strong>3 words per level</strong>.
+        </p>
+
+
+        <h3>❤️ Lives</h3>
+
+        <ul>
+
+            <li>
+                Every word starts with <strong>6 lives</strong>.
+            </li>
+
+            <li>
+                A wrong letter costs one life.
+            </li>
+
+            <li>
+                A wrong complete-word guess ends the game immediately.
+            </li>
+
+        </ul>
+
+
+        <h3>⏱️ Timer</h3>
+
+        <ul>
+
+            <li>
+                EASY → <strong>60 seconds</strong>
+            </li>
+
+            <li>
+                MEDIUM → <strong>50 seconds</strong>
+            </li>
+
+            <li>
+                HARD → <strong>40 seconds</strong>
+            </li>
+
+        </ul>
+
+
+        <h3>🏆 Scoring</h3>
+
+        <ul>
+
+            <li>
+                EASY → <strong>150 base points</strong>
+            </li>
+
+            <li>
+                MEDIUM → <strong>250 base points</strong>
+            </li>
+
+            <li>
+                HARD → <strong>400 base points</strong>
+            </li>
+
+            <li>
+                Remaining time gives a bonus.
+            </li>
+
+            <li>
+                Remaining lives give a bonus.
+            </li>
+
+        </ul>
+
+
+        <h3>✨ Vocabulary Rewards</h3>
+
+        <p>
+            Complete a level and you unlock a new interesting word
+            with its definition.
+        </p>
+
+
+        <h3>💀 Game Over</h3>
+
+        <p>
+            Lose one word and the entire game ends.
+            Your completed game is still recorded on the scoreboard.
+        </p>
+
+
+        <button
+            class="primary"
+            onclick="closeRules()"
+        >
+            GOT IT — LET'S PLAY!
+        </button>
+
+    </div>
+
+</div>
+
+
+</div>
+
+
+<script>
+
+/* ============================================================
+   MODE SYSTEM
+============================================================ */
+
+function setMode(mode) {
+
+    document.body.classList.remove("dark");
+
+    if (mode === "dark") {
+        document.body.classList.add("dark");
+    }
+
+    localStorage.setItem(
+        "hangmanMode",
+        mode
+    );
+
+    updateModeButtons(mode);
+}
+
+
+function updateModeButtons(mode) {
+
+    const light =
+        document.getElementById("lightMode");
+
+    const dark =
+        document.getElementById("darkMode");
+
+    if (!light || !dark) {
+        return;
+    }
+
+    light.classList.remove("active");
+    dark.classList.remove("active");
+
+    if (mode === "dark") {
+        dark.classList.add("active");
+    } else {
+        light.classList.add("active");
+    }
+}
+
+
+const savedMode =
+    localStorage.getItem("hangmanMode") || "light";
+
+setMode(savedMode);
+
+
+/* ============================================================
+   RULES
+============================================================ */
+
+function showRules() {
+
+    const panel =
+        document.getElementById("rulesPanel");
+
+    if (panel) {
+        panel.style.display = "block";
+    }
+
+}
+
+
+function closeRules() {
+
+    const panel =
+        document.getElementById("rulesPanel");
+
+    if (panel) {
+        panel.style.display = "none";
+    }
+
+}
+
+
+document.addEventListener(
+    "keydown",
+    function(event) {
+
+        if (event.key === "Escape") {
+            closeRules();
+        }
+
+    }
+);
+
+
+/* ============================================================
+   SOUND ENGINE
+   No external audio files needed.
+============================================================ */
+
+let audioContext = null;
+
+
+function getAudio() {
+
+    if (!audioContext) {
+
+        audioContext =
+            new (
+                window.AudioContext ||
+                window.webkitAudioContext
+            )();
+
+    }
+
+    return audioContext;
+}
+
+
+function beep(
+    frequency,
+    duration,
+    type = "sine",
+    volume = 0.07
+) {
+
+    try {
+
+        const audio =
+            getAudio();
+
+        const oscillator =
+            audio.createOscillator();
+
+        const gain =
+            audio.createGain();
+
+        oscillator.type = type;
+
+        oscillator.frequency.value =
+            frequency;
+
+        gain.gain.value =
+            volume;
+
+        oscillator.connect(gain);
+
+        gain.connect(
+            audio.destination
+        );
+
+        oscillator.start();
+
+        gain.gain.exponentialRampToValueAtTime(
+            0.001,
+            audio.currentTime + duration
+        );
+
+        oscillator.stop(
+            audio.currentTime + duration
+        );
+
+    }
+
+    catch (error) {
+
+        // Sound is optional.
+        // Game continues normally.
+
+    }
+
+}
+
+
+function playSuccess() {
+
+    beep(523, 0.10);
+    setTimeout(
+        () => beep(659, 0.10),
+        90
+    );
+    setTimeout(
+        () => beep(784, 0.18),
+        180
+    );
+
+}
+
+
+function playError() {
+
+    beep(
+        180,
+        0.18,
+        "sawtooth",
+        0.045
+    );
+
+}
+
+
+function playClick() {
+
+    beep(
+        420,
+        0.05,
+        "sine",
+        0.035
+    );
+
+}
+
+
+/* ============================================================
+   CONFETTI
+============================================================ */
+
+function launchConfetti() {
+
+    const symbols = [
+        "✦",
+        "●",
+        "★",
+        "◆",
+        "✧"
+    ];
+
+    for (
+        let i = 0;
+        i < 45;
+        i++
+    ) {
+
+        const piece =
+            document.createElement("div");
+
+        piece.className =
+            "confetti";
+
+        piece.textContent =
+            symbols[
+                Math.floor(
+                    Math.random() *
+                    symbols.length
+                )
+            ];
+
+        piece.style.left =
+            Math.random() * 100 + "vw";
+
+        piece.style.fontSize =
+            (10 + Math.random() * 12) + "px";
+
+        piece.style.animationDuration =
+            (1.5 + Math.random() * 2.5) + "s";
+
+        piece.style.transform =
+            "rotate(" +
+            Math.random() * 360 +
+            "deg)";
+
+        document.body.appendChild(
+            piece
+        );
+
+        setTimeout(
+            () => piece.remove(),
+            4500
+        );
+
+    }
+
+}
+
+
+/* ============================================================
+   ACTIVE TIMER
+============================================================ */
+
+const timerElement =
+    document.getElementById("timer");
+
+
+{% if not start and not leaderboard and not result %}
+
+let remaining =
+    Number(
+        "{{ remaining_time }}"
+    );
+
+
+function updateCountdown() {
+
+    if (!timerElement) {
+        return;
+    }
+
+    timerElement.textContent =
+        Math.max(
+            0,
+            remaining
+        );
+
+    if (remaining <= 10) {
+
+        timerElement.style.color =
+            "#ff4f61";
+
+        timerElement.style.fontWeight =
+            "1000";
+
+        timerElement.style.animation =
+            "heartbeat 0.7s infinite";
+
+    }
+
+    if (remaining <= 0) {
+
+        clearInterval(
+            countdownInterval
+        );
+
+        timerElement.textContent =
+            "TIME!";
+
+        return;
+
+    }
+
+    remaining--;
+
+}
+
+
+updateCountdown();
+
+
+const countdownInterval =
+    setInterval(
+        updateCountdown,
+        1000
+    );
+
+
+{% endif %}
+
+
+/* ============================================================
+   GUESS FORM FEEDBACK
+============================================================ */
+
+const guessForm =
+    document.getElementById("guessForm");
+
+
+if (guessForm) {
+
+    guessForm.addEventListener(
+        "submit",
+        function() {
+
+            const input =
+                document.getElementById(
+                    "guessInput"
+                );
+
+            if (
+                input &&
+                input.value.trim()
+            ) {
+
+                playClick();
+
+            }
+
+        }
+    );
+
+}
+
+
+/* ============================================================
+   AUTO FOCUS
+============================================================ */
+
+const input =
+    document.getElementById("guessInput");
+
+if (input) {
+
+    input.focus();
+
+}
+
+
+/* ============================================================
+   RESULT SCREEN EFFECT
+============================================================ */
+
+{% if result == "word_win" or result == "level_complete" or result == "game_complete" %}
+
+playSuccess();
+
+setTimeout(
+    launchConfetti,
+    200
+);
+
+{% elif result == "lose" %}
+
+playError();
+
+{% endif %}
+
+
+/* ============================================================
+   KEYBOARD SHORTCUT
+============================================================ */
+
+document.addEventListener(
+    "keydown",
+    function(event) {
+
+        if (
+            event.key === "/" &&
+            input
+        ) {
+
+            event.preventDefault();
+
+            input.focus();
+
+        }
+
+    }
+);
+
+</script>
+
+</body>
+</html>
